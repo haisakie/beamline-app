@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:Arial,sans-serif;background:#f3f3f3;color:#111}
+header{display:flex;align-items:center;gap:24px;padding:14px 32px;background:#fff;border-bottom:1px solid #ddd}
+header b{font-size:20px;color:#3b2a6b}
+header span{color:#555}
+.wrap{display:grid;grid-template-columns:1fr 300px;gap:24px;padding:24px 32px}
+.player{aspect-ratio:16/9;border-radius:6px;background:radial-gradient(120% 90% at 75% 20%,#7b4fc0 0%,#2b1c55 38%,#0d0b1a 75%);position:relative;overflow:hidden}
+.player:after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+.bar{position:absolute;left:16px;right:16px;bottom:16px;height:4px;background:rgba(255,255,255,.3);z-index:1}.bar i{display:block;width:34%;height:100%;background:#e33}
+.sun{position:absolute;width:70%;height:60%;border-radius:50%;background:radial-gradient(closest-side,rgba(201,163,242,.55),transparent);left:40%;top:-10%;filter:blur(20px)}
+.hill{position:absolute;left:-20%;right:20%;bottom:-40%;height:70%;border-radius:50%;background:radial-gradient(closest-side,rgba(77,163,255,.35),transparent);filter:blur(30px)}
+h1{font-size:22px;margin:16px 0 6px}p{color:#555;margin:0}
+.side div{height:72px;background:#fff;border-radius:6px;margin-bottom:12px;border:1px solid #e3e3e3}
+</style></head><body>
+<header><b>Example Films</b><span>Browse</span><span>Documentaries</span><span>Shorts</span></header>
+<div class="wrap"><div><div class="player"><div class="sun"></div><div class="hill"></div><div class="bar"><i></i></div></div>
+<h1>Northern Lights, in 4K</h1><p>Nature, 1 h 12 min</p></div>
+<div class="side"><div></div><div></div><div></div><div></div></div></div>
+</body></html>

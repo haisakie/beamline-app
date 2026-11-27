@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Blocked</title>
+  <style>
+    @font-face { font-family: "DM Sans"; src: url("assets/DMSans.ttf") format("truetype"); font-weight: 100 1000; }
+    :root { --night: #15121f; --dusk: #1e1a2b; --line: #362f4d; --text: #eeeaf6; --muted: #a39cb8; --faint: #6f6887; --lavender: #b07ce8; --stop: #ff7a6b; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--night); color: var(--text); font-family: "DM Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    main { max-width: 600px; margin: 0 auto; padding: 16vh 32px 56px; }
+    svg { display: block; margin-bottom: 26px; }
+    h1 { margin: 0 0 14px; font-size: 30px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; }
+    p { margin: 0 0 14px; color: var(--muted); font-size: 15px; line-height: 1.55; }
+    .addr { margin: 22px 0 30px; padding: 12px 16px; border-radius: 10px; background: var(--dusk); border: 1px solid var(--line); color: var(--text); font-size: 13.5px; overflow-wrap: anywhere; }
+    .addr b { color: var(--stop); font-weight: 700; }
+    .row { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+    button { font: inherit; cursor: pointer; }
+    .back { height: 44px; padding: 0 24px; border: 0; border-radius: 22px; background: var(--lavender); color: #1b1030; font-weight: 700; font-size: 15px; }
+    .anyway { padding: 0; border: 0; background: none; color: var(--faint); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+    .anyway:hover { color: var(--muted); }
+    button:focus-visible { outline: 2px solid var(--lavender); outline-offset: 3px; }
+    .confirm { display: none; margin-top: 26px; padding: 16px 18px; border-radius: 10px; border: 1px solid var(--stop); }
+    .confirm.on { display: block; }
+    .confirm p { color: var(--text); font-size: 14px; }
+    .confirm button { height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid var(--stop); background: none; color: var(--stop); font-weight: 600; font-size: 13.5px; }
+  </style>
+</head>
+<body>
+  <main>
+    <svg width="56" height="64" viewBox="0 0 56 64" aria-hidden="true">
+      <path d="M28 3 L51 12 V30 C51 46 41 56 28 61 C15 56 5 46 5 30 V12 Z" fill="none" stroke="#ff7a6b" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M19 23 L37 41 M37 23 L19 41" stroke="#ff7a6b" stroke-width="4.5" stroke-linecap="round"/>
+    </svg>
+    <h1 id="title">Beamline stopped this page</h1>
+    <p id="why"></p>
+    <p id="what"></p>
+    <div class="addr" id="addr"></div>
+    <div class="row">
+      <button class="back" id="back" autofocus>Go back</button>
+      <button class="anyway" id="anyway">I understand the risk, open it</button>
+    </div>
+    <div class="confirm" id="confirm">
+      <p id="confirmText">Only continue if you know and trust this site. Never paste anything a website asks you to paste into Windows' Run box, Terminal or PowerShell.</p>
+      <button id="open">Open the page</button>
+    </div>
+  </main>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const url = q.get('url') || '';
+    const reason = q.get('reason') || 'bad-site';
+    const COPY = {
+      'bad-site': ['Beamline stopped a dangerous site',
+        'This site is on lists of known malware, phishing and scam sites.',
+        'Sites like this try to install harmful programs, steal passwords or trick you into paying. Nothing from it was loaded.'],
+      'fake-check': ['Beamline stopped a fake check',
+        'This page pretends to be a "verify you’re human" check, then asks you to paste something into Windows’ Run box, Terminal or PowerShell.',
+        'Real checks never ask that. Pasting it would install a program that steals passwords and accounts. Beamline closed the page and cleared anything it copied.'],
+    };
+    const c = COPY[reason] || COPY['bad-site'];
+    document.getElementById('title').textContent = c[0];
+    document.getElementById('why').textContent = c[1];
+    document.getElementById('what').textContent = c[2];
+    document.title = 'Blocked';
+    const addr = document.getElementById('addr');
+    try { const u = new URL(url); const b = document.createElement('b'); b.textContent = u.hostname; addr.append(b, document.createTextNode(u.pathname.length > 1 ? u.pathname + u.search : '')); } catch (_) { addr.textContent = url; }
+    const api = window.beamlineBlocked;
+    document.getElementById('back').onclick = () => (api ? api.back() : history.back());
+    document.getElementById('anyway').onclick = () => { document.getElementById('confirm').classList.add('on'); document.getElementById('open').focus(); };
+    document.getElementById('open').onclick = () => api && api.allow(url, reason);
+  </script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+    <interface>
+        <field id="command" type="assocarray" onChange="onCommand" />
+    </interface>
+
+    <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
+
+    <children>
+        <Poster id="bg" uri="pkg:/images/background.png" width="1920" height="1080" />
+
+        <Group id="waiting">
+            <Poster id="logo" uri="pkg:/images/logo.png" width="168" height="168" translation="[876,200]" />
+            <Label id="brand" text="Beamline" translation="[0,392]" width="1920" horizAlign="center" color="0xEEEAF6FF">
+                <Font role="font" uri="pkg:/fonts/DMSans-Bold.ttf" size="88" />
+            </Label>
+            <Label id="status" text="Ready for your computer" translation="[0,538]" width="1920" horizAlign="center" color="0xEEEAF6FF">
+                <Font role="font" uri="pkg:/fonts/DMSans-Medium.ttf" size="46" />
+            </Label>
+            <Label id="hint" text="" translation="[360,612]" width="1200" horizAlign="center" color="0xA39CB8FF" wrap="true" lineSpacing="8">
+                <Font role="font" uri="pkg:/fonts/DMSans-Regular.ttf" size="32" />
+            </Label>
+            <Group id="browsePill" visible="false" translation="[640,744]">
+                <Poster uri="pkg:/images/pill.png" width="640" height="84" />
+                <Label text="Press OK to browse the web on this TV" width="640" height="84" horizAlign="center" vertAlign="center" color="0xEEEAF6FF">
+                    <Font role="font" uri="pkg:/fonts/DMSans-Medium.ttf" size="30" />
+                </Label>
+            </Group>
+            <Label id="address" text="" translation="[0,990]" width="1920" horizAlign="center" color="0x6F6887FF">
+                <Font role="font" uri="pkg:/fonts/DMSans-Regular.ttf" size="26" />
+            </Label>
+        </Group>
+
+        <!-- Browse from the TV: the PC's page, with two pictures swapped so it never flickers -->
+        <Group id="browse" visible="false">
+            <Rectangle width="1920" height="1080" color="0x15121FFF" />
+            <Poster id="frameA" width="1920" height="1080" loadDisplayMode="scaleToFit" />
+            <Poster id="frameB" width="1920" height="1080" loadDisplayMode="scaleToFit" visible="false" />
+            <Rectangle id="topBar" width="1920" height="64" color="0x15121FE6">
+                <Label id="pageTitle" translation="[48,14]" width="1300" height="40" color="0xEEEAF6FF" text="Beamline">
+                    <Font role="font" uri="pkg:/fonts/DMSans-Bold.ttf" size="28" />
+                </Label>
+                <Label id="videoChip" translation="[1380,14]" width="492" height="40" horizAlign="right" color="0xC9A3F2FF" text="">
+                    <Font role="font" uri="pkg:/fonts/DMSans-Bold.ttf" size="26" />
+                </Label>
+            </Rectangle>
+            <Rectangle id="hintBar" width="1920" height="56" translation="[0,1024]" color="0x15121FE6">
+                <Label translation="[48,12]" width="1824" height="34" color="0xA39CB8FF" horizAlign="center"
+                       text="Arrows move     OK select     Back go back     Rewind/Fast forward scroll     Play send video to TV     * search">
+                    <Font role="font" uri="pkg:/fonts/DMSans-Regular.ttf" size="24" />
+                </Label>
+            </Rectangle>
+            <Label id="toast" translation="[360,900]" width="1200" horizAlign="center" color="0xEEEAF6FF" visible="false" wrap="true">
+                <Font role="font" uri="pkg:/fonts/DMSans-Bold.ttf" size="30" />
+            </Label>
+        </Group>
+
+        <Video id="video" width="1920" height="1080" visible="false" enableUI="true" />
+    </children>
+</component>

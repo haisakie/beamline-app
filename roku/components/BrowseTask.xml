@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Browse from the TV: fetches pictures of the PC's page and sends remote
+     presses to it, all off the drawing thread so the remote never lags. -->
+<component name="BrowseTask" extends="Task">
+    <interface>
+        <field id="base" type="string" />
+        <field id="active" type="boolean" value="false" />
+        <field id="key" type="string" alwaysNotify="true" />
+        <field id="text" type="assocarray" />
+        <field id="frameUri" type="string" />
+        <field id="state" type="assocarray" />
+        <field id="reply" type="assocarray" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/BrowseTask.brs" />
+</component>

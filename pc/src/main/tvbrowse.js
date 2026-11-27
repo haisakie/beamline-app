@@ -60,6 +60,13 @@ function setup({ relay, store, saveStore, getActiveWc, getActiveVideo, sendVideo
     return `https://duckduckgo.com/?q=${encodeURIComponent(t)}`;
   }
 
+  // The TV app's backup way to find this PC when SSDP doesn't get through
+  // (mesh Wi-Fi often drops it): it asks every address on the network here.
+  relay.route('hello', (req, res) => {
+    const host = (req.socket.localAddress || '').replace(/^::ffff:/, '');
+    return json(res, 200, { app: 'beamline', pc: `http://${host}:${relay.port}/b/${token()}` });
+  });
+
   relay.route('b', async (req, res, parts) => {
     if (parts[0] !== token()) return json(res, 403, { error: 'Open Beamline on your computer and choose this TV again.' });
     const wc = getActiveWc();

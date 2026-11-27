@@ -277,7 +277,10 @@ function renderTvs() {
     const res = t.caps && t.caps.maxHeight >= 2160 ? '4K' : 'HD';
     b.innerHTML = '<span class="screen"></span><span class="info"><div class="name"></div><div class="sub"></div></span><span class="res"></span>';
     b.querySelector('.name').textContent = t.name;
-    b.querySelector('.sub').textContent = `${t.model || t.kind}, ${t.address || ''}`;
+    let sub = `${t.model || t.kind}, ${t.address || ''}`;
+    if (t.type === 'roku') sub += t.link && t.link.recent ? ` · Beamline app connected (${t.link.version})` : ' · Open Beamline on this TV to connect';
+    b.querySelector('.sub').textContent = sub;
+    if (t.type === 'roku') b.classList.toggle('linked', !!(t.link && t.link.recent));
     b.querySelector('.res').textContent = `${t.kind || 'TV'} ${res}`;
     b.addEventListener('click', () => { chooseTv(t.ip); $('tvPanel').hidden = true; });
     list.appendChild(b);
@@ -477,14 +480,23 @@ $('videoVpn').addEventListener('click', async () => {
 });
 
 // ---------- the TV can't reach this PC ----------
-beamline.onTvBlocked(() => { $('firewallBar').hidden = false; });
+beamline.onTvLinked(({ address, version }) => {
+  const t = tvs.find((x) => x.address === address);
+  if (t) { t.link = { version, recent: true }; renderTvs(); }
+});
+beamline.onTvBlocked((d) => {
+  $('firewallText').textContent = d && d.atStart
+    ? (d.blocked ? 'Windows Firewall is blocking your TVs from reaching Beamline.' : "Windows Firewall hasn't allowed TVs to reach Beamline yet.")
+    : "Your TV can't reach this PC. Windows Firewall is blocking it.";
+  $('firewallBar').hidden = false;
+});
 $('firewallDismiss').addEventListener('click', () => { $('firewallBar').hidden = true; });
 $('firewallFix').addEventListener('click', async () => {
   const btn = $('firewallFix'); btn.disabled = true; btn.textContent = 'Waiting for Windows';
   try {
     await beamline.fixFirewall();
     $('firewallBar').hidden = true;
-    toast('Done. Your TV can now reach Beamline. Press Send to TV again.', 7000);
+    toast('Done. Your TVs can now reach Beamline.', 7000);
   } catch (err) {
     toast(err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 8000);
   } finally { btn.disabled = false; btn.textContent = 'Allow TV connections'; }

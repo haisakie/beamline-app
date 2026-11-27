@@ -49,6 +49,7 @@ sub init()
     m.link.pc = m.savedPc
     m.link.observeField("command", "onLinkCommand")
     m.link.observeField("found", "onLinkFound")
+    m.link.observeField("connected", "onLinkConnected")
     m.link.control = "RUN"
 
     di = CreateObject("roDeviceInfo")
@@ -58,7 +59,7 @@ sub init()
         ip = ips[k]
     end for
     m.browsePill = m.top.findNode("browsePill")
-    m.hint.text = "Open Beamline on your computer, play a video and press Send to TV."
+    m.hint.text = "Looking for Beamline on your computer..."
     if ip <> "" then m.top.findNode("address").text = "This TV: " + ip
     updateHint()
 
@@ -71,6 +72,15 @@ sub onLinkCommand()
     c = m.link.command
     if c = invalid then return
     m.top.command = c
+end sub
+
+' The ready screen says whether this TV can hear Beamline on the computer.
+sub onLinkConnected()
+    if m.link.connected
+        m.hint.text = "Connected to your computer. Play a video in Beamline and press Send to TV."
+    else
+        m.hint.text = "Looking for Beamline on your computer. Open it on a computer on the same Wi-Fi as this TV."
+    end if
 end sub
 
 sub onLinkFound()

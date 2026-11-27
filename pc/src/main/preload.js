@@ -45,6 +45,7 @@ contextBridge.exposeInMainWorld('beamline', {
   checkUpdate: () => ipcRenderer.invoke('check-update'),
   fixFirewall: () => ipcRenderer.invoke('fix-firewall'),
   onTvBlocked: on('tv-blocked'),
+  onTvLinked: on('tv-linked'),
   onVideoError: on('video-error'),
   vpnState: () => ipcRenderer.invoke('vpn-state'),
   vpnConnect: () => ipcRenderer.invoke('vpn-connect'),

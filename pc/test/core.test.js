@@ -185,3 +185,30 @@ test('finder accepts streams recognised by their contents', () => {
   assert.strictEqual(f.best(7).url, 'https://cdn.example/x/live.txt');
   assert.strictEqual(f.onSniffed(7, 'https://pubads.g.doubleclick.net/x.txt', 'hls', true), null, 'ads ignored');
 });
+
+test('relay keeps its fixed port, and falls back to any free port if it is taken', async () => {
+  const { RelayServer } = require('../src/core/relay');
+  const a = new RelayServer({ host: '127.0.0.1', port: 48651 });
+  assert.strictEqual(await a.listen(), 48651);
+  const b = new RelayServer({ host: '127.0.0.1', port: 48651 });
+  const p = await b.listen();
+  assert.ok(p > 0 && p !== 48651);
+  await a.close(); await b.close();
+});
+
+test('a TV can find Beamline by asking an address directly (/hello)', async () => {
+  const Module = require('module');
+  const orig = Module._load;
+  Module._load = function (req, ...rest) { return req === 'electron' ? { ipcMain: { handle() {}, on() {} } } : orig.call(this, req, ...rest); };
+  const { setup } = require('../src/main/tvbrowse');
+  Module._load = orig;
+  const { RelayServer } = require('../src/core/relay');
+  const r = new RelayServer({ host: '127.0.0.1' });
+  await r.listen();
+  const store = {};
+  setup({ relay: r, store, saveStore() {}, getActiveWc: () => null, getActiveVideo: () => null, sendVideo() {}, notify() {}, onTvApp() {} });
+  const j = await (await fetch(`http://127.0.0.1:${r.port}/hello`)).json();
+  assert.strictEqual(j.app, 'beamline');
+  assert.strictEqual(j.pc, `http://127.0.0.1:${r.port}/b/${store.browseToken}`);
+  await r.close();
+});

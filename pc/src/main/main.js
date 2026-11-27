@@ -11,6 +11,7 @@ const { app, BrowserWindow, ipcMain, session, Menu, shell, safeStorage, clipboar
 const { RokuLog } = require('../core/rokulog');
 const rokudev = require('../core/rokudev');
 const shield = require('../core/shield');
+const firewall = require('../core/firewall');
 const badsites = require('../core/badsites');
 const { isNewer } = require('../core/updater');
 const { spawn } = require('child_process');
@@ -28,7 +29,7 @@ const cast = require('../core/cast');
 
 const PARTITION = 'persist:browse';
 const finder = new VideoFinder();
-const relay = new RelayServer({ port: 0, ffmpegPath: ffmpegPath() });
+const relay = new RelayServer({ port: 48650, ffmpegPath: ffmpegPath() }); // fixed, so TVs remember it
 
 // FFmpeg repackages streams for DLNA TVs (copy only, never re-encodes).
 function ffmpegPath() {
@@ -625,7 +626,10 @@ async function updateTvApp(tv, password) {
 }
 
 function onTvApp(address, info) {
-  tvApps.set(address, info);
+  const before = tvApps.get(address);
+  tvApps.set(address, { ...info, at: Date.now() });
+  // A TV app that wasn't connected a minute ago just reached this PC.
+  if (!before || Date.now() - before.at > 60000) send('tv-linked', { address, version: info.version });
   const tv = Object.values(store.tvs).find((t) => t.type === 'roku' && t.address === address);
   const bundle = bundledTvApp();
   if (!tv || !info.dev || !bundle || !isNewer(bundle.version, info.version)) return;
@@ -730,19 +734,43 @@ ipcMain.handle('tv-log', (_e, id) => {
   return text;
 });
 
-// One click to let TVs connect: adds a Windows Firewall rule for Beamline
-// (Windows asks you to confirm, because it needs administrator rights).
+// One click to let TVs connect: removes any rule blocking Beamline (Windows
+// makes one if "Cancel" was chosen on its "Allow access?" prompt) and allows
+// it on every network. Windows asks you to confirm once, as it needs
+// administrator rights.
+async function firewallState() {
+  if (process.platform !== 'win32') return { known: true, blocked: false, allowed: true };
+  const text = await new Promise((resolve) => {
+    const p = spawn('netsh', ['advfirewall', 'firewall', 'show', 'rule', 'name=all', 'dir=in', 'verbose'], { windowsHide: true });
+    let out = '';
+    p.stdout.on('data', (d) => { out += d; });
+    p.on('error', () => resolve(''));
+    p.on('exit', () => resolve(out));
+    setTimeout(() => { try { p.kill(); } catch (_) { /* */ } resolve(out); }, 15000);
+  });
+  return firewall.status(text, process.execPath);
+}
+ipcMain.handle('firewall-state', () => firewallState());
 ipcMain.handle('fix-firewall', async () => {
   if (process.platform !== 'win32') return 'not-needed';
-  const exe = process.execPath.replace(/'/g, "''");
-  const args = `advfirewall firewall add rule name="Beamline (TV connections)" dir=in action=allow program="${exe}" enable=yes profile=any`;
+  const cmd = firewall.fixCommand(process.execPath).replace(/'/g, "''");
   await new Promise((resolve, reject) => {
-    const ps = spawn('powershell.exe', ['-NoProfile', '-Command', `Start-Process -FilePath netsh -ArgumentList '${args.replace(/'/g, "''")}' -Verb RunAs -WindowStyle Hidden -Wait`], { windowsHide: true });
-    ps.on('exit', (code) => (code === 0 ? resolve() : reject(new Error('Windows did not add the rule. Choose Yes when Windows asks.'))));
+    const ps = spawn('powershell.exe', ['-NoProfile', '-Command', `Start-Process -FilePath cmd.exe -ArgumentList '/c ${cmd}' -Verb RunAs -WindowStyle Hidden -Wait`], { windowsHide: true });
+    ps.on('exit', (code) => (code === 0 ? resolve() : reject(new Error('Windows did not change the firewall. Choose Yes when Windows asks.'))));
     ps.on('error', reject);
   });
+  const st = await firewallState();
+  if (st.known && (st.blocked || !st.allowed)) throw new Error('Windows still blocks TV connections. Try again and choose Yes.');
   return 'added';
 });
+// When Beamline opens: if Windows is blocking TVs, say so before you try.
+async function checkFirewallSoon() {
+  if (process.platform !== 'win32') return;
+  try {
+    const st = await firewallState();
+    if (st.known && (st.blocked || !st.allowed)) send('tv-blocked', { atStart: true, blocked: st.blocked });
+  } catch (_) { /* can't tell: the check after sending still catches it */ }
+}
 
 // ---------- VPN ----------
 ipcMain.handle('vpn-state', () => (vpn ? { ...vpn.state, available: vpn.available() } : { status: 'off', mode: 'traffic', available: false }));
@@ -751,7 +779,13 @@ ipcMain.handle('vpn-disconnect', () => vpn.disconnect());
 ipcMain.handle('vpn-mode', (_e, mode) => vpn.setMode(mode === 'dns' ? 'dns' : 'traffic'));
 
 // ---------- IPC ----------
-ipcMain.handle('find-tvs', async () => ({ tvs: await findTvs(), lastTv: store.lastTv }));
+// Each Roku says whether its Beamline app is connected to this PC right now
+// (it checks in every 30 seconds while open).
+function withLink(t) {
+  const a = t.type === 'roku' ? tvApps.get(t.address) : null;
+  return { ...t, link: a ? { version: a.version, recent: Date.now() - a.at < 70000 } : null };
+}
+ipcMain.handle('find-tvs', async () => ({ tvs: (await findTvs()).map(withLink), lastTv: store.lastTv }));
 ipcMain.handle('add-tv', (_e, address) => addTvByAddress(address));
 ipcMain.handle('send-to-tv', (_e, args) => sendToTv(args));
 ipcMain.handle('tv-command', (_e, { ip, cmd, extra }) => tvCommand(ip, cmd, extra || {}));
@@ -956,6 +990,7 @@ app.whenReady().then(async () => {
 
   updater.cleanup();
   setTimeout(checkForUpdate, 8000);
+  setTimeout(checkFirewallSoon, 3000);
   setInterval(checkForUpdate, 6 * 3600 * 1000);
 });
 

@@ -9,19 +9,29 @@ sub run()
     if info.IsDev() then m.isDev = "1"
     after = 0
     misses = 0
+    lastScan = -999999
+    clock = CreateObject("roTimespan")
     while true
         pc = m.top.pc
         if pc = invalid or pc = ""
             pc = findPc()
+            ' Backup: SSDP often doesn't get through mesh Wi-Fi, so ask each
+            ' address on the network directly (at most once a minute).
+            if pc = "" and clock.TotalMilliseconds() - lastScan > 60000
+                lastScan = clock.TotalMilliseconds()
+                pc = scanNetwork()
+            end if
             if pc <> ""
                 m.top.pc = pc
                 m.top.found = pc
             else
-                sleep(5000)
+                setConnected(false)
+                sleep(4000)
             end if
         else
             result = poll(pc, after)
             if result = invalid
+                setConnected(false)
                 misses = misses + 1
                 ' The computer moved or Beamline closed: look for it again.
                 if misses >= 3
@@ -31,6 +41,7 @@ sub run()
                 sleep(3000)
             else
                 misses = 0
+                setConnected(true)
                 if result.commands <> invalid
                     for each c in result.commands
                         if c.qseq <> invalid and c.qseq > after then after = c.qseq
@@ -90,4 +101,56 @@ function findPc() as String
     end while
     sock.Close()
     return found
+end function
+
+sub setConnected(on as Boolean)
+    if m.top.connected <> on then m.top.connected = on
+end sub
+
+' Ask every address on this TV's network for Beamline (port 48650), 32 at a time.
+function scanNetwork() as String
+    di = CreateObject("roDeviceInfo")
+    ips = di.GetIPAddrs()
+    mine = ""
+    for each k in ips
+        mine = ips[k]
+    end for
+    if mine = "" then return ""
+    parts = mine.Split(".")
+    if parts.Count() <> 4 then return ""
+    base = parts[0] + "." + parts[1] + "." + parts[2] + "."
+    port = CreateObject("roMessagePort")
+    first = 1
+    while first <= 254
+        last = first + 31
+        if last > 254 then last = 254
+        xfers = {}
+        for n = first to last
+            addr = base + n.ToStr()
+            if addr <> mine
+                x = CreateObject("roUrlTransfer")
+                x.SetMessagePort(port)
+                x.SetUrl("http://" + addr + ":48650/hello")
+                if x.AsyncGetToString() then xfers[x.GetIdentity().ToStr()] = x
+            end if
+        end for
+        found = ""
+        timer = CreateObject("roTimespan")
+        while timer.TotalMilliseconds() < 1500 and found = "" and xfers.Count() > 0
+            ev = wait(250, port)
+            if type(ev) = "roUrlEvent"
+                if ev.GetResponseCode() = 200
+                    reply = ParseJson(ev.GetString())
+                    if reply <> invalid and reply.app <> invalid and reply.pc <> invalid and reply.app = "beamline" then found = reply.pc
+                end if
+                xfers.Delete(ev.GetSourceIdentity().ToStr())
+            end if
+        end while
+        for each k in xfers
+            xfers[k].AsyncCancel()
+        end for
+        if found <> "" then return found
+        first = last + 1
+    end while
+    return ""
 end function

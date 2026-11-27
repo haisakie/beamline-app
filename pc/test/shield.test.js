@@ -70,3 +70,23 @@ test('dangerous sites: every list format is read, subdomains are covered', () =>
   for (const u of ['https://cdn.mixed.example/', 'https://onlyscript.example/', 'https://good.example/', 'http://localhost/', 'https://example/', 'nope']) assert.ok(!b.isBad(set, u), u);
   assert.ok(!b.isBad(set, 'https://notevil-prize.example/'), 'a different site that ends the same way');
 });
+
+test('firewall: a "Cancel" block rule is found, and the fix removes it', () => {
+  const fw = require('../src/core/firewall');
+  const exe = 'C:\\Users\\me\\AppData\\Local\\Temp\\Beamline\\Beamline.exe';
+  const out = [
+    'Rule Name:                            beamline.exe', '----------------------------------------------------------------------',
+    'Enabled:                              Yes', 'Direction:                            In', 'Profiles:                             Public',
+    'Protocol:                             TCP', 'Action:                               Block', `Program:                              ${exe}`, '',
+    'Rule Name:                            Spotify', 'Enabled:                              Yes', 'Direction:                            In',
+    'Action:                               Allow', 'Program:                              C:\\Spotify\\Spotify.exe', '',
+  ].join('\r\n');
+  const st = fw.status(out, exe);
+  assert.ok(st.known && st.blocked && !st.allowed);
+  const fixed = fw.status(out.replace('Block', 'Allow'), exe.toLowerCase());
+  assert.ok(fixed.allowed && !fixed.blocked);
+  assert.ok(!fw.status('', exe).known, 'no output: unknown, not blocked');
+  const cmd = fw.fixCommand(exe);
+  assert.match(cmd, /delete rule name=all program="C:\\Users\\me\\AppData\\Local\\Temp\\Beamline\\Beamline\.exe"/);
+  assert.match(cmd, /add rule name="Beamline \(TV connections\)" dir=in action=allow .*profile=any/);
+});

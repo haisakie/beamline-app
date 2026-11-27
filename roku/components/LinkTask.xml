@@ -6,6 +6,7 @@
         <field id="pc" type="string" />
         <field id="command" type="assocarray" />
         <field id="found" type="string" />
+        <field id="connected" type="boolean" value="false" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/LinkTask.brs" />
 </component>

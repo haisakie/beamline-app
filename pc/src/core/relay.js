@@ -74,12 +74,20 @@ class RelayServer extends EventEmitter {
     this.server.keepAliveTimeout = 65000;
   }
 
+  // A fixed port means the TV app's saved address still works after
+  // Beamline restarts. If something else has it, any free port will do (the
+  // TV app then finds the PC again by itself).
   listen() {
-    return new Promise((resolve) => {
-      this.server.listen(this.port, this.host, () => {
-        this.port = this.server.address().port;
-        resolve(this.port);
-      });
+    return new Promise((resolve, reject) => {
+      const done = () => { this.port = this.server.address().port; resolve(this.port); };
+      const onError = (err) => {
+        if (err.code === 'EADDRINUSE' && this.port !== 0) {
+          this.port = 0;
+          this.server.listen(0, this.host, done);
+        } else reject(err);
+      };
+      this.server.once('error', onError);
+      this.server.listen(this.port, this.host, () => { this.server.off('error', onError); done(); });
     });
   }
 

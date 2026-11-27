@@ -37,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Package the Roku channel
-        run: cd roku && zip -r ../beamline-roku.zip manifest source components images
+        run: cd roku && zip -r ../beamline-roku.zip manifest source components images fonts
       - uses: actions/upload-artifact@v4
         with:
           name: roku

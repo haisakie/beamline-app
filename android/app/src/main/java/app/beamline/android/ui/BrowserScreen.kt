@@ -1,8 +1,5 @@
 package app.beamline.android.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -88,7 +85,7 @@ fun BrowserScreen(onVpn: (Boolean) -> Unit) {
         if (!full) TopBar(tab, onShield = { sheet = Sheet.SHIELD }, onVpn = { sheet = Sheet.VPN })
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (tab.isStart) StartPage(tab) else GeckoHost(tab)
-            AnimatedVisibility(tab.progress < 100, enter = fadeIn(), exit = fadeOut()) {
+            if (tab.progress < 100) {
                 LinearProgressIndicator(
                     progress = { tab.progress / 100f },
                     modifier = Modifier.fillMaxWidth().height(2.dp),

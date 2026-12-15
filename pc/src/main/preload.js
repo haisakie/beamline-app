@@ -61,5 +61,9 @@ contextBridge.exposeInMainWorld('beamline', {
   watchControl: (wcId, op, t) => ipcRenderer.invoke('watch-control', { wcId, op, t }),
   watchShare: (wcId) => ipcRenderer.invoke('watch-share', wcId),
   watchRect: (wcId) => ipcRenderer.invoke('watch-rect', wcId),
+  watchLiveStart: (args) => ipcRenderer.invoke('watch-live-start', args),
+  watchLiveChunk: (buf) => ipcRenderer.send('watch-live-chunk', buf),
+  watchLiveState: () => ipcRenderer.invoke('watch-live-state'),
+  watchLiveStop: () => ipcRenderer.invoke('watch-live-stop'),
   watchPage: pathToFileURL(path.join(__dirname, '..', 'renderer', 'watch', 'watch.html')).href,
 });

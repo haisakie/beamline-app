@@ -5,6 +5,11 @@
 //  - points screen capture at that tab when you share your stream, and says
 //    where the video sits on the page so only the video is sent.
 const { webContents } = require('electron');
+const { spawn } = require('child_process');
+const crypto = require('crypto');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 
 const PICK = `(() => {
   const vs = [...document.querySelectorAll('video')].filter((v) => v.readyState > 0 || v.currentSrc);
@@ -62,8 +67,78 @@ async function videoRect(wc, best) {
   return null;
 }
 
-function setup({ ipcMain, uiSession }) {
+// A friend's shared stream, on your own TV. TVs can't play a live WebRTC
+// stream, so the Watch Together page records it in short pieces and ffmpeg
+// packs them into a live HLS stream that the relay serves to the TV.
+function liveToTv({ ipcMain, relay, ffmpeg, playOnTv }) {
+  let live = null; // { id, dir, ff, tvId, title, sent, timer }
+
+  function stop() {
+    if (!live) return;
+    const l = live;
+    live = null;
+    clearInterval(l.timer);
+    try { l.ff.stdin.end(); } catch (_) { /* */ }
+    setTimeout(() => { try { l.ff.kill(); } catch (_) { /* */ } fs.rm(l.dir, { recursive: true, force: true }, () => {}); }, 3000);
+  }
+
+  relay.route('live', (req, res, parts) => {
+    const [id, file] = parts;
+    if (!live || id !== live.id || !/^[\w.-]+$/.test(file || '')) { res.writeHead(404); return res.end(); }
+    const full = path.join(live.dir, file);
+    fs.readFile(full, (err, data) => {
+      if (err) { res.writeHead(404); return res.end(); }
+      const playlist = file.endsWith('.m3u8');
+      res.writeHead(200, {
+        'Content-Type': playlist ? 'application/vnd.apple.mpegurl' : 'video/mp2t',
+        'Content-Length': data.length,
+        'Cache-Control': playlist ? 'no-cache' : 'max-age=60',
+        'Access-Control-Allow-Origin': '*',
+      });
+      res.end(data);
+    });
+  });
+
+  ipcMain.handle('watch-live-start', (_e, { tvId, title, copyVideo }) => {
+    stop();
+    const id = crypto.randomBytes(8).toString('hex');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'beamline-live-'));
+    const video = copyVideo ? ['-c:v', 'copy'] : ['-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'zerolatency', '-crf', '20', '-g', '60'];
+    const ff = spawn(ffmpeg, [
+      '-loglevel', 'error', '-fflags', '+genpts+discardcorrupt', '-i', 'pipe:0',
+      ...video, '-c:a', 'aac', '-b:a', '160k', '-ac', '2',
+      '-f', 'hls', '-hls_time', '2', '-hls_list_size', '8',
+      '-hls_flags', 'delete_segments+independent_segments+omit_endlist',
+      '-hls_segment_filename', path.join(dir, 's%05d.ts'), path.join(dir, 'live.m3u8'),
+    ], { stdio: ['pipe', 'ignore', 'ignore'], windowsHide: true });
+    ff.on('error', () => stop());
+    ff.stdin.on('error', () => {});
+    live = { id, dir, ff, tvId, title, sent: false };
+    // Start the TV once there are a few seconds to play.
+    live.timer = setInterval(async () => {
+      if (!live || live.sent) return;
+      let segs = 0;
+      try { segs = fs.readdirSync(dir).filter((f) => f.endsWith('.ts')).length; } catch (_) { return; }
+      if (segs < 2 || !fs.existsSync(path.join(dir, 'live.m3u8'))) return;
+      live.sent = true;
+      const l = live;
+      try {
+        await playOnTv(tvId, { url: (host) => `http://${host}:${relay.port}/live/${l.id}/live.m3u8`, fmt: 'hls', title: title || 'Watch Together' });
+      } catch (err) { l.error = err.message; }
+    }, 700);
+    return id;
+  });
+
+  ipcMain.on('watch-live-chunk', (_e, buf) => {
+    if (live && live.ff.stdin.writable) live.ff.stdin.write(Buffer.from(buf));
+  });
+  ipcMain.handle('watch-live-state', () => (live ? { sent: live.sent, error: live.error || null } : null));
+  ipcMain.handle('watch-live-stop', () => { stop(); return true; });
+}
+
+function setup({ ipcMain, uiSession, relay, ffmpeg, playOnTv }) {
   let shareTarget = null;
+  if (relay && playOnTv) liveToTv({ ipcMain, relay, ffmpeg, playOnTv });
 
   // Capture requests from the Watch Together screen go to the chosen tab,
   // picture and sound, without asking (the user pressed Share).

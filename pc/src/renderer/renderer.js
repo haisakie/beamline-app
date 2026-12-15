@@ -632,6 +632,11 @@ window.addEventListener('message', async (e) => {
     else if (m.type === 'rect') value = shareTab ? await beamline.watchRect(shareTab) : null;
     else if (m.type === 'layout') { setWatchLayout(m.data); value = true; }
     else if (m.type === 'notify') { if (watchMode === 'hidden') toast(m.data); value = true; }
+    else if (m.type === 'tvs') value = { tvs: tvs.map((t) => ({ id: t.ip, name: t.name || t.ip })), current: currentTv };
+    else if (m.type === 'live-start') value = await beamline.watchLiveStart(m.data);
+    else if (m.type === 'live-chunk') { beamline.watchLiveChunk(m.data); value = true; }
+    else if (m.type === 'live-state') value = await beamline.watchLiveState();
+    else if (m.type === 'live-stop') value = await beamline.watchLiveStop();
   } catch (_) { value = null; }
   watchFrame.contentWindow.postMessage({ reply: m.id, value }, '*');
 });

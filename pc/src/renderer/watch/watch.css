@@ -125,3 +125,13 @@ body.full .foot { grid-column: 1 / 3; }
 .code:hover { border-color: var(--lav); }
 .text { color: var(--muted); font-weight: 500; padding: 6px 10px; border-radius: 8px; }
 .text:hover { color: var(--bad); background: rgba(255, 122, 122, .08); }
+
+/* a friend's stream on your own TV */
+.pill.tv { gap: 6px; cursor: pointer; }
+.pill.tv svg { width: 15px; height: 15px; }
+.pill.tv.on { background: var(--lav); color: var(--ink); }
+.tv-pick { position: absolute; top: 48px; right: 10px; min-width: 220px; padding: 6px; border-radius: 14px; background: rgba(30, 26, 43, .97);
+  border: 1px solid var(--line); box-shadow: 0 12px 30px rgba(0, 0, 0, .5); z-index: 3; }
+.tv-pick button { width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px; font-weight: 500; display: flex; gap: 10px; align-items: center; }
+.tv-pick button:hover { background: var(--raised); }
+.tv-pick p { color: var(--muted); font-size: 12.5px; padding: 8px 10px; }

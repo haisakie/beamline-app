@@ -446,6 +446,16 @@ async function sendToTv({ tabId, ip: id, title, forceRelay = false, position = 0
   return { mode: entry.mode, how, sid: s.sid, label: cand.label || '' };
 }
 
+// Watch Together: play a live stream made on this PC (a friend's shared video).
+async function playOnTv(id, { url, fmt, title }) {
+  const tv = tvOf(id);
+  if (!tv) throw new Error('That TV is no longer available. Search for TVs again.');
+  const host = roku.localAddressFor(tv.address);
+  if (tv.type === 'roku') { listenToTv(tv); return roku.play(tv.address, { url: url(host), fmt, title }); }
+  if (tv.type === 'cast') return cast.play(tv, { url: url(host), fmt, title }, () => {});
+  return dlna.play(tv, { url: url(host), title, fmt });
+}
+
 // "What went wrong": if the TV hasn't reported back within 12 seconds,
 // say which step failed and how to fix it.
 function watchForTv(entry, tv) {
@@ -987,7 +997,7 @@ app.whenReady().then(async () => {
     },
   });
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
-  require('./watch').setup({ ipcMain, uiSession: win.webContents.session });
+  require('./watch').setup({ ipcMain, uiSession: win.webContents.session, relay, ffmpeg: ffmpegPath(), playOnTv });
 
   updater.cleanup();
   setTimeout(checkForUpdate, 8000);

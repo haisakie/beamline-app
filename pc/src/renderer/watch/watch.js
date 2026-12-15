@@ -51,6 +51,11 @@
       shareRect: () => ask('share'),             // where the video is in the tab
       rect: () => ask('rect'),
       layout: (mode) => ask('layout', mode),     // 'panel' | 'full' | 'hidden'
+      tvs: () => ask('tvs'),                     // PC: { tvs: [{ id, name }], current }
+      liveStart: (data) => ask('live-start', data),
+      liveChunk: (buf) => post({ id: 0, type: 'live-chunk', data: buf }),
+      liveState: () => ask('live-state'),
+      liveStop: () => ask('live-stop'),
       notify: (text) => ask('notify', text),
       on: (event, fn) => { handlers[event] = fn; },
     };
@@ -394,7 +399,72 @@
     call.on('close', () => { if (shareIn && shareIn.call === call) stopWatchingStream(); });
   }
 
+  // ---------------------------------------------------------------- their stream on my TV (PC)
+  let toTv = null; // { rec, timer }
+  $('toTv').hidden = platform.kind !== 'pc' || !window.MediaRecorder;
+
+  async function pickTv() {
+    const box = $('tvPick');
+    if (!box.hidden) { box.hidden = true; return; }
+    if (toTv) { stopTv(); return; }
+    const r = await platform.tvs();
+    const list = (r && r.tvs) || [];
+    box.innerHTML = '';
+    if (!list.length) {
+      const p = document.createElement('p');
+      p.textContent = 'No TVs yet. Use the TV button at the top of Beamline to find your TV, then try again.';
+      box.appendChild(p);
+    }
+    for (const tv of list) {
+      const b = document.createElement('button');
+      b.textContent = (tv.id === r.current ? '● ' : '') + tv.name;
+      b.addEventListener('click', () => { box.hidden = true; startTv(tv); });
+      box.appendChild(b);
+    }
+    box.hidden = false;
+  }
+
+  async function startTv(tv) {
+    const stream = $('stream').srcObject;
+    if (!stream) return;
+    const h264 = MediaRecorder.isTypeSupported('video/webm;codecs=h264,opus');
+    const mimeType = h264 ? 'video/webm;codecs=h264,opus' : 'video/webm;codecs=vp8,opus';
+    await platform.liveStart({ tvId: tv.id, title: shareIn ? `${shareIn.by}'s video` : 'Watch Together', copyVideo: false }); // re-encode: TVs need a keyframe every 2 s to start a live stream
+    const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 160_000 });
+    let queue = Promise.resolve();
+    rec.ondataavailable = (e) => {
+      if (!e.data || !e.data.size) return;
+      queue = queue.then(() => e.data.arrayBuffer()).then((buf) => platform.liveChunk(buf)).catch(() => {});
+    };
+    rec.start(500);
+    $('stream').muted = true; // the TV plays the sound now
+    toTv = { rec, name: tv.name };
+    $('toTv').classList.add('on');
+    $('toTvText').textContent = `Starting on ${tv.name}…`;
+    toTv.timer = setInterval(async () => {
+      const st = await platform.liveState();
+      if (!toTv || !st) return;
+      if (st.error) { note(`Couldn't play on ${tv.name}: ${st.error}`); stopTv(); return; }
+      if (st.sent) $('toTvText').textContent = `On ${tv.name} · Stop`;
+    }, 1000);
+    note(`Sending ${shareIn ? shareIn.by + "'s" : 'the'} video to ${tv.name}. The TV runs a few seconds behind.`);
+  }
+
+  function stopTv() {
+    if (!toTv) return;
+    clearInterval(toTv.timer);
+    try { toTv.rec.stop(); } catch (_) { /* */ }
+    toTv = null;
+    platform.liveStop();
+    $('toTv').classList.remove('on');
+    $('toTvText').textContent = 'Play on my TV';
+    $('stream').muted = false;
+  }
+
+  $('toTv').addEventListener('click', pickTv);
+
   function stopWatchingStream() {
+    stopTv();
     if (!shareIn) return;
     shareIn = null;
     $('stream').srcObject = null;

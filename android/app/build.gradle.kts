@@ -1,8 +1,7 @@
 import java.util.Properties
 
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
+    id("com.android.application")      // Kotlin is built into the Android plugin from 9.0
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
@@ -17,7 +16,7 @@ val keystorePassword = System.getenv("BEAMLINE_KEYSTORE_PASSWORD")
 
 android {
     namespace = "app.beamline.android"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "app.beamline.android"
@@ -59,7 +58,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }

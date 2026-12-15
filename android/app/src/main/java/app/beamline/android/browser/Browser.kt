@@ -143,7 +143,7 @@ object Browser {
             }
             "playing" -> tab.finder.onPlaying(VideoFinder.Playing(
                 m.optString("src"), m.optDouble("time", 0.0), m.optDouble("duration", 0.0),
-                m.optInt("width"), m.optInt("height"),
+                m.optInt("width"), m.optInt("height"), m.optBoolean("paused", false),
             ))
         }
         tab.refreshVideo()

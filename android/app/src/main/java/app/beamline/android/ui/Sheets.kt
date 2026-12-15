@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
@@ -67,6 +68,7 @@ import app.beamline.android.BuildConfigInfo
 import app.beamline.android.browser.Browser
 import app.beamline.android.browser.Gecko
 import app.beamline.android.browser.Tab
+import app.beamline.android.browser.Watch
 import app.beamline.android.tv.Roku
 import app.beamline.android.tv.Tv
 import app.beamline.android.tv.TvHub
@@ -323,6 +325,7 @@ fun MenuSheet(tab: Tab, onClose: () -> Unit) {
     val ctx = LocalContext.current
     BeamSheet("Beamline", onClose) {
         Spacer(Modifier.height(6.dp))
+        ItemRow(Icons.Rounded.Groups, "Watch Together", "Watch at the same moment as a friend, or see their stream", tint = C.lavender, onClick = { onClose(); Watch.open(ctx) })
         ItemRow(Icons.Rounded.Refresh, "Reload", null, onClick = { tab.session.reload(); onClose() })
         if (!tab.isStart) ItemRow(Icons.Rounded.Share, "Share page", tab.host, onClick = {
             ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, tab.url), null))

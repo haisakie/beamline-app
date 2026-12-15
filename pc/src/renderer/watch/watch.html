@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com">
+  <title>Watch Together</title>
+  <link rel="stylesheet" href="watch.css">
+</head>
+<body>
+  <!-- Start or join -->
+  <section id="lobby" class="screen">
+    <header class="head">
+      <h1>Watch Together</h1>
+      <button id="closeLobby" class="icon" aria-label="Close" title="Close">
+        <svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+      </button>
+    </header>
+    <p class="lead">Watch at the exact same moment as someone else, wherever they are. You both need Beamline.</p>
+
+    <label class="field"><span>Your name</span><input id="name" maxlength="24" autocomplete="off" placeholder="So they know it's you"></label>
+
+    <button id="create" class="primary big">Start a room</button>
+    <div class="or"><span>or join one</span></div>
+    <form id="joinForm" class="join">
+      <input id="joinCode" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Code, like MOON-42" aria-label="Room code">
+      <button class="secondary" type="submit">Join</button>
+    </form>
+    <p id="lobbyError" class="error" hidden></p>
+    <p class="fine">Your Beamlines connect to each other directly. A free public service (PeerJS) only introduces them when you enter the code. Nothing is stored.</p>
+  </section>
+
+  <!-- In a room -->
+  <section id="room" class="screen" hidden>
+    <header class="head">
+      <div class="people" id="people"></div>
+      <button id="minimize" class="icon" aria-label="Hide" title="Hide (you stay in the room)">
+        <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>
+      </button>
+    </header>
+
+    <div id="stage">
+      <!-- A friend's shared stream -->
+      <div id="streamBox" hidden>
+        <video id="stream" autoplay playsinline></video>
+        <div class="stream-bar">
+          <span id="streamLabel" class="pill">Stream</span>
+          <span class="grow"></span>
+          <button id="unmute" class="pill" hidden>Tap for sound</button>
+          <button id="full" class="icon" title="Full screen" aria-label="Full screen">
+            <svg viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>
+          </button>
+        </div>
+        <div id="floaters"></div>
+      </div>
+
+      <!-- Synced playback -->
+      <div id="syncCard" class="card">
+        <div class="sync-line"><span id="syncDot" class="dot"></span><span id="syncText">Waiting for someone to join</span></div>
+        <div id="syncTitle" class="title">Open a video and press play</div>
+        <div class="controls">
+          <button id="back10" class="icon" title="Back 10 seconds" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4.5h4.5"/></svg></button>
+          <button id="playAll" class="play" title="Play or pause for everyone" aria-label="Play or pause for everyone">
+            <svg id="icoPlay" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" class="fill"/></svg>
+            <svg id="icoPause" viewBox="0 0 24 24" hidden><rect x="6.5" y="5.5" width="4" height="13" rx="1" class="fill"/><rect x="13.5" y="5.5" width="4" height="13" rx="1" class="fill"/></svg>
+          </button>
+          <button id="fwd10" class="icon" title="Forward 10 seconds" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4.5h-4.5"/></svg></button>
+        </div>
+        <div id="syncHint" class="hint">Play, pause or skip anywhere and it happens for everyone.</div>
+      </div>
+
+      <div id="shareRow" class="share-row">
+        <button id="share" class="secondary">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M12 14V8.5M9.5 11 12 8.5l2.5 2.5M8 20.5h8"/></svg>
+          <span id="shareText">Share my video instead</span>
+        </button>
+        <p class="hint">For when they can't open the video themselves. They see what you're playing, live.</p>
+      </div>
+    </div>
+
+    <div id="chat">
+      <div id="messages" aria-live="polite"></div>
+      <div class="reactions" id="reactions"></div>
+      <form id="chatForm" class="chat-form">
+        <input id="chatText" maxlength="300" autocomplete="off" placeholder="Say something">
+        <button class="icon send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-2.5-6.5z"/></svg></button>
+      </form>
+    </div>
+
+    <footer class="foot">
+      <span class="code-label">Room</span>
+      <button id="code" class="code" title="Copy the invite"></button>
+      <span class="grow"></span>
+      <button id="leave" class="text">Leave</button>
+    </footer>
+  </section>
+
+  <script src="loader.js"></script>
+</body>
+</html>

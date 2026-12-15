@@ -192,6 +192,8 @@ object TvHub {
                 withContext(if (tv.type == Tv.Type.CAST) Dispatchers.Main else Dispatchers.IO) {
                     when (action) {
                         "toggle" -> if (np.state == "paused") resume(ctx, tv) else pause(ctx, tv)
+                        "play" -> resume(ctx, tv)
+                        "pause" -> pause(ctx, tv)
                         "skip" -> seek(ctx, tv, (np.position + value).coerceAtLeast(0.0))
                         "seek" -> seek(ctx, tv, value)
                         "stop" -> stopTv(ctx, tv)
@@ -199,6 +201,8 @@ object TvHub {
                 }
                 when (action) {
                     "toggle" -> np.state = if (np.state == "paused") "playing" else "paused"
+                    "play" -> np.state = "playing"
+                    "pause" -> np.state = "paused"
                     "skip" -> np.position = (np.position + value).coerceAtLeast(0.0)
                     "seek" -> np.position = value
                     "stop" -> end(np)

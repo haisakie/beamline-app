@@ -16,7 +16,8 @@ class VideoFinder {
         val order: Int,
     )
 
-    data class Playing(val src: String, val time: Double, val duration: Double, val width: Int, val height: Int)
+    data class Playing(val src: String, val time: Double, val duration: Double, val width: Int, val height: Int,
+                       val paused: Boolean = false, val at: Long = System.currentTimeMillis())
 
     private val candidates = LinkedHashMap<String, Candidate>()
     var playing: Playing? = null

@@ -16,6 +16,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import app.beamline.android.browser.Browser
+import app.beamline.android.browser.Watch
 import app.beamline.android.tv.TvHub
 import app.beamline.android.ui.BeamlineTheme
 import app.beamline.android.ui.BrowserScreen
@@ -57,7 +58,8 @@ class MainActivity : ComponentActivity() {
                     } else ctl.show(WindowInsetsCompat.Type.systemBars())
                 }
 
-                BackHandler(enabled = tab != null && (tab.fullscreen || tab.canBack)) {
+                BackHandler(enabled = Watch.visible || (tab != null && (tab.fullscreen || tab.canBack))) {
+                    if (Watch.visible) { Watch.hide(); return@BackHandler }
                     val t = Browser.current ?: return@BackHandler
                     if (t.fullscreen) t.session.exitFullScreen() else t.session.goBack()
                 }

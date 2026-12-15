@@ -60,6 +60,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: sh android/scripts/fetch-ublock.sh
+      - name: Put Watch Together inside the app
+        run: sh android/scripts/prepare-watch.sh
       - name: Signing key
         if: env.KEYSTORE_B64 != ''
         run: |

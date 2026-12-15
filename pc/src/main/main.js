@@ -987,6 +987,7 @@ app.whenReady().then(async () => {
     },
   });
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+  require('./watch').setup({ ipcMain, uiSession: win.webContents.session });
 
   updater.cleanup();
   setTimeout(checkForUpdate, 8000);

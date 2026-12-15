@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.CastConnected
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Public
@@ -65,6 +66,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import app.beamline.android.R
 import app.beamline.android.browser.Browser
 import app.beamline.android.browser.Tab
+import app.beamline.android.browser.Watch
 import app.beamline.android.tv.TvHub
 import app.beamline.android.vpn.Warp
 import org.mozilla.geckoview.GeckoView
@@ -84,7 +86,7 @@ fun BrowserScreen(onVpn: (Boolean) -> Unit) {
     ) {
         if (!full) TopBar(tab, onShield = { sheet = Sheet.SHIELD }, onVpn = { sheet = Sheet.VPN })
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (tab.isStart) StartPage(tab) else GeckoHost(tab)
+            if (tab.isStart) StartPage(tab) else if (!Watch.visible) GeckoHost(tab)
             if (tab.progress < 100) {
                 LinearProgressIndicator(
                     progress = { tab.progress / 100f },
@@ -101,6 +103,8 @@ fun BrowserScreen(onVpn: (Boolean) -> Unit) {
         )
     }
 
+    if (Watch.visible) WatchOverlay()
+
     when (sheet) {
         Sheet.TV -> TvSheet(tab) { sheet = null }
         Sheet.SHIELD -> ShieldSheet(tab) { sheet = null }
@@ -108,6 +112,18 @@ fun BrowserScreen(onVpn: (Boolean) -> Unit) {
         Sheet.TABS -> TabsSheet { sheet = null }
         Sheet.MENU -> MenuSheet(tab) { sheet = null }
         null -> {}
+    }
+}
+
+/** Watch Together's room (chat, sync, a friend's stream) over the browser. */
+@Composable
+private fun WatchOverlay() {
+    val s = Watch.session ?: return
+    Box(Modifier.fillMaxSize().background(C.dusk).systemBarsPadding().imePadding()) {
+        AndroidView(
+            factory = { c -> GeckoView(c).apply { setViewBackend(GeckoView.BACKEND_TEXTURE_VIEW); setSession(s) } },
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }
 
@@ -182,6 +198,15 @@ private fun TopBar(tab: Tab, onShield: () -> Unit, onVpn: () -> Unit) {
                     }
                 }
             }
+        }
+        if (Watch.joined) {
+            Spacer(Modifier.width(8.dp))
+            val ctx = LocalContext.current
+            Box(
+                Modifier.height(44.dp).clip(RoundedCornerShape(14.dp)).background(C.lavender.copy(alpha = .18f))
+                    .clickable { Watch.open(ctx) }.padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Rounded.Groups, "Watch Together", tint = C.lavenderHi, modifier = Modifier.size(20.dp)) }
         }
         Spacer(Modifier.width(8.dp))
         VpnPill(onVpn)

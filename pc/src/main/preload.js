@@ -57,4 +57,9 @@ contextBridge.exposeInMainWorld('beamline', {
   saveSession: (session) => ipcRenderer.send('session-save', session),
   onUpdateAvailable: on('update-available'),
   onUpdateProgress: on('update-progress'),
+  watchState: (wcId) => ipcRenderer.invoke('watch-state', wcId),
+  watchControl: (wcId, op, t) => ipcRenderer.invoke('watch-control', { wcId, op, t }),
+  watchShare: (wcId) => ipcRenderer.invoke('watch-share', wcId),
+  watchRect: (wcId) => ipcRenderer.invoke('watch-rect', wcId),
+  watchPage: pathToFileURL(path.join(__dirname, '..', 'renderer', 'watch', 'watch.html')).href,
 });

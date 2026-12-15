@@ -393,6 +393,7 @@ beamline.onTvQuality(({ ip, label }) => { if (nowPlaying && ip === nowPlaying.ip
 beamline.onTvStatus((s) => {
   if (!nowPlaying || s.ip !== nowPlaying.ip) return;
   nowPlaying.state = s.state;
+  if (typeof s.position === 'number') { nowPlaying.position = s.position; nowPlaying.positionAt = Date.now(); }
   const names = { playing: 'Playing on TV', paused: 'Paused', buffering: 'Buffering', loading: 'Starting on TV', stopped: 'Stopped', finished: 'Finished', error: "The TV couldn't play this video" };
   $('npState').textContent = s.error ? `${names.error}: ${s.error}` : (names[s.state] || s.state);
   $('npPauseIcon').hidden = s.state !== 'playing';
@@ -570,3 +571,67 @@ beamline.findTvs().then((r) => {
   if (r.lastTv && tvs.some((t) => t.ip === r.lastTv)) chooseTv(r.lastTv);
   else if (tvs.length === 1) chooseTv(tvs[0].ip);
 }).catch(() => {});
+
+// ---------- Watch Together ----------
+// The panel is its own page (watch/watch.html, shared with the phone app). It
+// asks this window about the video in the current tab (or on the TV, if the
+// tab's video is playing there) and tells it how much room it needs.
+const watchFrame = $('watchFrame');
+let watchMode = 'hidden';
+let shareTab = null;
+
+function setWatchLayout(mode) {
+  watchMode = mode;
+  watchFrame.hidden = mode === 'hidden';
+  document.body.classList.toggle('watch-full', mode === 'full');
+  $('watchBtn').classList.toggle('on', mode !== 'hidden');
+  sizeViews();
+}
+
+$('watchBtn').addEventListener('click', () => {
+  if (!watchFrame.src) watchFrame.src = beamline.watchPage;
+  if (watchMode === 'hidden') {
+    setWatchLayout('panel');
+    watchFrame.contentWindow && watchFrame.contentWindow.postMessage({ event: 'open' }, '*');
+  } else {
+    setWatchLayout('hidden');
+    watchFrame.contentWindow && watchFrame.contentWindow.postMessage({ event: 'hidden' }, '*');
+  }
+});
+
+const onTv = () => nowPlaying && !['stopped', 'finished', 'error'].includes(nowPlaying.state);
+
+async function watchState() {
+  if (onTv()) {
+    const moving = nowPlaying.state === 'playing' && nowPlaying.positionAt;
+    const t = (nowPlaying.position || 0) + (moving ? (Date.now() - nowPlaying.positionAt) / 1000 : 0);
+    return { ready: true, paused: nowPlaying.state !== 'playing', t, duration: nowPlaying.duration || 0, title: $('npTitle').textContent, tv: true };
+  }
+  if (!active || !active.wcId) return { ready: false };
+  return beamline.watchState(active.wcId);
+}
+
+async function watchCommand(op, t) {
+  if (onTv()) {
+    if (op === 'seek') return beamline.tvCommand(nowPlaying.ip, 'seek', { pos: Math.max(0, Math.round(t)) });
+    return beamline.tvCommand(nowPlaying.ip, op);
+  }
+  if (!active || !active.wcId) return false;
+  return beamline.watchControl(active.wcId, op, t);
+}
+
+window.addEventListener('message', async (e) => {
+  if (e.source !== watchFrame.contentWindow) return;
+  const m = e.data;
+  if (!m || !m.beamlineWatch) return;
+  let value = null;
+  try {
+    if (m.type === 'state') value = await watchState();
+    else if (m.type === 'cmd') value = await watchCommand(m.data.op, m.data.t);
+    else if (m.type === 'share') { shareTab = active && active.wcId; value = shareTab ? await beamline.watchShare(shareTab) : null; }
+    else if (m.type === 'rect') value = shareTab ? await beamline.watchRect(shareTab) : null;
+    else if (m.type === 'layout') { setWatchLayout(m.data); value = true; }
+    else if (m.type === 'notify') { if (watchMode === 'hidden') toast(m.data); value = true; }
+  } catch (_) { value = null; }
+  watchFrame.contentWindow.postMessage({ reply: m.id, value }, '*');
+});

@@ -40,6 +40,11 @@
       <span class="update-dot"></span><span id="updateText">Update</span>
     </button>
 
+    <button id="watchBtn" class="vpn-chip" title="Watch Together: watch at the same moment as a friend">
+      <svg viewBox="0 0 24 16" width="20" height="14"><circle cx="8" cy="5.5" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16.5" cy="5.5" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2.5 15c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M13 10.6c1-.4 2.2-.4 3.5-.2 2.4.4 4.3 1.9 5 4.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span>Together</span><span id="watchDot" class="vpn-dot"></span>
+    </button>
+
     <button id="vpnBtn" class="vpn-chip" title="VPN (Cloudflare WARP)">
       <svg viewBox="0 0 24 16" width="20" height="14"><path d="M6.5 15h11a4.5 4.5 0 0 0 .6-8.96A6 6 0 0 0 6.6 5.1 5 5 0 0 0 6.5 15z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
       <span id="vpnLabel">VPN</span><span id="vpnDot" class="vpn-dot"></span>
@@ -77,7 +82,10 @@
     <button id="videoDismiss" class="ghost square" aria-label="Dismiss"><svg viewBox="0 0 16 16" width="12" height="12"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
   </div>
 
-  <main id="views"></main>
+  <div id="stageWrap">
+    <main id="views"></main>
+    <iframe id="watchFrame" title="Watch Together" hidden allow="clipboard-write; fullscreen; autoplay; display-capture"></iframe>
+  </div>
 
   <section id="vpnPanel" class="popover vpn-panel" hidden aria-label="VPN">
     <div class="vpn-art" id="vpnArt" aria-hidden="true">

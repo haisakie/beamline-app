@@ -233,3 +233,10 @@ svg { display: block; }
   .send.found::after { animation: none; }
   * { transition: none !important; }
 }
+
+/* Watch Together: a side panel, or the whole area while watching a friend's stream */
+#stageWrap { flex: 1 1 auto; min-height: 0; display: flex; position: relative; }
+#watchFrame { width: 360px; flex: none; border: 0; border-left: 1px solid var(--line); background: var(--dusk); }
+body.watch-full #watchFrame { position: absolute; inset: 0; width: auto; border-left: 0; z-index: 5; }
+#watchBtn.on { color: var(--text); border-color: rgba(176, 124, 232, .5); }
+#watchBtn.on .vpn-dot { background: var(--lavender, #b07ce8); box-shadow: 0 0 8px #b07ce8; }

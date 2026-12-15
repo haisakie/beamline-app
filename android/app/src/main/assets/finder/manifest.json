@@ -1,0 +1,15 @@
+{
+  "manifest_version": 2,
+  "name": "Beamline video finder",
+  "version": "1.0",
+  "description": "Finds the real video stream on a page so Beamline can send it to a TV.",
+  "browser_specific_settings": { "gecko": { "id": "finder@beamline.app" } },
+  "permissions": ["webRequest", "<all_urls>", "tabs", "nativeMessaging", "nativeMessagingFromContent", "geckoViewAddons"],
+  "background": { "scripts": ["background.js"] },
+  "content_scripts": [{
+    "matches": ["<all_urls>"],
+    "js": ["content.js"],
+    "run_at": "document_start",
+    "all_frames": true
+  }]
+}

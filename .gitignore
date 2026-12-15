@@ -8,3 +8,10 @@ Thumbs.db
 beamline-roku.zip
 shots/
 resources/
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/ublock/

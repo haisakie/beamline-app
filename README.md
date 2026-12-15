@@ -10,6 +10,7 @@ Beamline is an open-source browser that sends the video you're watching to your 
 
 - **Windows:** `Beamline.exe` is one file with nothing to install. Download it and double-click it.
 - **Mac:** open `Beamline-mac-*.dmg` and drag Beamline into Applications.
+- **Android phones:** `Beamline-android.apk`. Open it on your phone and allow installing from your browser or Files app when Android asks.
 - **Roku:** `beamline-roku.zip` gets installed on your TV once (see below).
 
 ## What it does
@@ -69,6 +70,16 @@ Some DLNA TVs can't play streaming playlists, so Beamline repackages those into 
 | | |
 | --- | --- |
 | ![Start page](assets/screenshots/start.png) | ![Choosing a TV](assets/screenshots/tvs.png) |
+
+## On your phone (Android)
+
+The Android app is the same idea in your pocket: browse, play a video, tap **Send to TV**.
+
+- **Built on Firefox's engine (GeckoView)** with **uBlock Origin built in**, the full blocker, not a cut-down list. Firefox's strict tracking protection and Safe Browsing are always on. Pages can't open pop-ups you didn't tap, can't bounce you into the Play Store, and can't ask for notifications, location or the camera.
+- **WARP for Beamline only.** Tap **VPN** to send Beamline's traffic through Cloudflare WARP, using Android's VPN service (you'll see a key icon). Your other apps aren't affected, and your TVs stay reachable.
+- **Sends to the same TVs:** the Beamline Roku channel, Chromecast and Google TV, and DLNA smart TVs (Samsung, LG, Sony and others).
+- **Sign-ins and quality stay the same as on the PC.** Plain public video files go straight to a Roku, so the phone can sleep. Everything else goes through the phone's relay, with your sign-in and WARP, locked to the best quality the TV can show. A notification shows while the phone is relaying.
+- **Continue watching** on the start page reopens what you sent to the TV.
 
 ## What it never does
 

@@ -17,8 +17,11 @@
 - [x] Tabs reopen; Continue watching with resume position
 - [x] Browse from the TV with the Roku remote
 - [x] Auto-update on Windows
+- [x] Android app: GeckoView with uBlock Origin, WARP (VPN service), Send to Roku, Chromecast and DLNA TVs
 
 ## Next
+
+- [ ] Android: Fire TV receiver app, remote browsing from the TV, in-app updates
 
 - [ ] VPN: your own WireGuard provider, for picking a country
 - [ ] Mirror backup for sites with no stream (hardware encoder, 60 fps)

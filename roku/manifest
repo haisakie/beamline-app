@@ -1,6 +1,6 @@
 title=Beamline
 major_version=0
-minor_version=7
+minor_version=8
 build_version=0
 rsg_version=1.3
 mm_icon_focus_hd=pkg:/images/icon_focus_hd.png

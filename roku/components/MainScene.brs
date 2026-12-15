@@ -79,7 +79,7 @@ sub onLinkConnected()
     if m.link.connected
         m.hint.text = "Connected to your computer. Play a video in Beamline and press Send to TV."
     else
-        m.hint.text = "Looking for Beamline on your computer. Open it on a computer on the same Wi-Fi as this TV."
+        m.hint.text = "Open Beamline on your phone or computer on the same Wi-Fi as this TV, play a video and press Send to TV."
     end if
 end sub
 
@@ -108,7 +108,7 @@ sub onCommand()
             ' A deep link with no stream (for example from Roku search or
             ' certification testing): Beamline content comes from the PC,
             ' so show the ready screen.
-            m.status.text = "Ready for your computer"
+            m.status.text = "Ready for your phone or computer"
             return
         end if
         loadVideo(c)
@@ -127,7 +127,7 @@ sub onCommand()
     else if cmd = "captions"
         if c.on <> invalid and c.on = "1" then m.video.globalCaptionMode = "On" else m.video.globalCaptionMode = "Off"
     else if cmd = "stop"
-        stopVideo("Ready for your computer")
+        stopVideo("Ready for your phone or computer")
     end if
 end sub
 
@@ -216,7 +216,7 @@ sub stopBrowse()
     m.browser.active = false
     m.browse.visible = false
     m.waiting.visible = true
-    m.status.text = "Ready for your computer"
+    m.status.text = "Ready for your phone or computer"
     m.top.setFocus(true)
 end sub
 
@@ -347,7 +347,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         return true
     end if
     if key = "back" and m.video.visible
-        stopVideo("Ready for your computer")
+        stopVideo("Ready for your phone or computer")
         return true
     end if
     if key = "options" and m.video.visible

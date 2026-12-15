@@ -14,7 +14,7 @@
             <Label id="brand" text="Beamline" translation="[0,392]" width="1920" horizAlign="center" color="0xEEEAF6FF">
                 <Font role="font" uri="pkg:/fonts/DMSans-Bold.ttf" size="88" />
             </Label>
-            <Label id="status" text="Ready for your computer" translation="[0,538]" width="1920" horizAlign="center" color="0xEEEAF6FF">
+            <Label id="status" text="Ready for your phone or computer" translation="[0,538]" width="1920" horizAlign="center" color="0xEEEAF6FF">
                 <Font role="font" uri="pkg:/fonts/DMSans-Medium.ttf" size="46" />
             </Label>
             <Label id="hint" text="" translation="[360,612]" width="1200" horizAlign="center" color="0xA39CB8FF" wrap="true" lineSpacing="8">

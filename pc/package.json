@@ -1,7 +1,7 @@
 {
   "name": "beamline",
   "productName": "Beamline",
-  "version": "0.8.9",
+  "version": "0.9.0",
   "description": "A browser that sends the video you're watching to your Roku, Chromecast or smart TV in original quality.",
   "main": "src/main/main.js",
   "private": true,

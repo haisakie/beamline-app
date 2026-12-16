@@ -56,6 +56,8 @@
       liveChunk: (buf) => post({ id: 0, type: 'live-chunk', data: buf }),
       liveState: () => ask('live-state'),
       liveStop: () => ask('live-stop'),
+      room: (state) => post({ id: 0, type: 'room', data: state }),   // mirrored to your TVs
+      tvMessage: (m) => post({ id: 0, type: 'tvmsg', data: m }),
       notify: (text) => ask('notify', text),
       on: (event, fn) => { handlers[event] = fn; },
     };
@@ -79,6 +81,7 @@
   let shareOut = null;          // { stream, stop, calls }
   let shareIn = null;           // { call, by }
   let tick = null;
+  const chatLog = [];            // last messages, for TVs showing the room
 
   try { myName = localStorage.getItem('beamline-name') || ''; } catch (_) { /* storage off */ }
   $('name').value = myName;
@@ -118,10 +121,11 @@
     peer.on('disconnected', () => { if (peer && !peer.destroyed) setTimeout(() => peer && !peer.destroyed && peer.reconnect(), 2000); });
   }
 
-  $('joinForm').addEventListener('submit', (e) => {
-    e.preventDefault();
+  $('joinForm').addEventListener('submit', (e) => { e.preventDefault(); joinRoom($('joinCode').value); });
+
+  function joinRoom(raw) {
     if (noPeerJs()) return;
-    const c = tidyCode($('joinCode').value);
+    const c = tidyCode(raw);
     if (!/^[A-Z]+-\d+$/.test(c)) { lobbyError('Type the code they gave you, like MOON-42.'); return; }
     saveName(); lobbyError('');
     isHost = false;
@@ -137,7 +141,7 @@
       if (err.type === 'peer-unavailable') { lobbyError(`No room called ${c}. Check the code, and that their Watch Together is still open.`); leave(true); return; }
       roomTrouble(err);
     });
-  });
+  }
 
   function roomTrouble(err) {
     const t = err && err.type;
@@ -208,8 +212,16 @@
       case 'pong': rtt.set(conn.peer, Date.now() - m.s); break;
       case 'cmd': applyCommand(m); break;
       case 'beat': onBeat(m); break;
-      case 'chat': addMessage(m.fromName, m.text, false); if (shown === 'hidden') platform.notify(`${m.fromName}: ${m.text}`); break;
-      case 'react': float(m.emoji); if (shown === 'hidden') platform.notify(`${m.fromName} ${m.emoji}`); break;
+      case 'chat':
+        addMessage(m.fromName, m.text, false);
+        platform.tvMessage({ name: m.fromName, text: m.text });
+        if (shown === 'hidden') platform.notify(`${m.fromName}: ${m.text}`);
+        break;
+      case 'react':
+        float(m.emoji);
+        platform.tvMessage({ name: m.fromName, emoji: m.emoji });
+        if (shown === 'hidden') platform.notify(`${m.fromName} ${m.emoji}`);
+        break;
       case 'share': if (!m.on && shareIn && shareIn.from === m.from) stopWatchingStream(); else if (m.on) note(`${m.fromName} is sharing their video`); break;
       default: break;
     }
@@ -481,7 +493,19 @@
   $('streamBox').addEventListener('touchstart', () => { $('streamBox').classList.add('touch'); setTimeout(() => $('streamBox').classList.remove('touch'), 3000); }, { passive: true });
 
   // ---------------------------------------------------------------- chat & reactions
+  function reportRoom() {
+    const inRoom = !$('room').hidden && !!peer;
+    platform.room({
+      inRoom, code: inRoom ? code : '',
+      people: inRoom ? [myName, ...[...people.values()].map((p) => p.name)] : [],
+      messages: chatLog.slice(-12),
+    });
+  }
+
   function addMessage(name, text, mine) {
+    chatLog.push({ name: mine ? `${name} (you)` : name, text });
+    if (chatLog.length > 40) chatLog.shift();
+    reportRoom();
     const el = document.createElement('div');
     el.className = mine ? 'msg me' : 'msg';
     const b = document.createElement('b'); b.textContent = name;
@@ -539,6 +563,7 @@
   const initial = (n) => (n || '?').trim().charAt(0).toUpperCase();
 
   function renderPeople() {
+    setTimeout(reportRoom, 0);
     const list = [{ name: myName, me: true }, ...[...people.values()]];
     $('people').innerHTML = '';
     for (const p of list) {
@@ -614,6 +639,7 @@
     $('room').hidden = true;
     $('lobby').hidden = false;
     if (!quiet) show('panel');
+    reportRoom();
   }
   $('leave').addEventListener('click', () => leave(false));
 
@@ -627,6 +653,18 @@
   platform.on('open', (data) => {
     if (data && data.code && $('room').hidden) $('joinCode').value = data.code;
     if (shown === 'hidden') show(shareIn ? 'full' : 'panel');
+  });
+  // From a TV (through Beamline on this PC): start, join or leave a room, chat, react.
+  platform.on('remote', (d) => {
+    if (!d) return;
+    const inRoom = !$('room').hidden && peer;
+    if (!myName) saveName();
+    if (d.action === 'create' && !inRoom) { if (!noPeerJs()) startHost(newCode(), 0); }
+    else if (d.action === 'join' && !inRoom) joinRoom(String(d.code || ''));
+    else if (d.action === 'leave' && inRoom) leave(true);
+    else if (d.action === 'chat' && inRoom && d.text) { addMessage(myName, String(d.text).slice(0, 300), true); send({ type: 'chat', text: String(d.text).slice(0, 300) }); }
+    else if (d.action === 'react' && inRoom && d.emoji) { float(d.emoji); send({ type: 'react', emoji: d.emoji }); }
+    else reportRoom();
   });
   platform.on('hidden', () => { shown = 'hidden'; document.body.classList.remove('full'); });
   window.addEventListener('beforeunload', () => { if (peer) peer.destroy(); });

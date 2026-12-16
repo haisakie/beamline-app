@@ -10,7 +10,7 @@
 const crypto = require('crypto');
 const { ipcMain } = require('electron');
 
-function setup({ relay, store, saveStore, getActiveWc, getActiveVideo, sendVideo, notify, onTvApp }) {
+function setup({ relay, store, saveStore, getActiveWc, getActiveVideo, sendVideo, notify, onTvApp, resume, together, togetherAct }) {
   if (!store.browseToken) { store.browseToken = crypto.randomBytes(12).toString('hex'); saveStore(); }
   const token = () => store.browseToken;
   let version = 0; // bumps when the page changes, so the TV knows to refresh
@@ -69,9 +69,26 @@ function setup({ relay, store, saveStore, getActiveWc, getActiveVideo, sendVideo
 
   relay.route('b', async (req, res, parts) => {
     if (parts[0] !== token()) return json(res, 403, { error: 'Open Beamline on your computer and choose this TV again.' });
-    const wc = getActiveWc();
     const what = parts[1];
-    if (!wc) return json(res, 409, { error: 'Open Beamline on your computer.' });
+
+    // The TV's home screen: Continue watching, with pictures.
+    if (what === 'recent') {
+      const items = (store.recent || []).slice(0, 10).map((r) => ({ id: r.id, title: r.title, site: r.site, position: r.position || 0, duration: r.duration || 0 }));
+      return json(res, 200, { items });
+    }
+    if (what === 'thumb') {
+      const item = (store.recent || []).find((r) => r.id === parts[2]);
+      const m = item && /^data:image\/(jpeg|png);base64,(.+)$/.exec(item.thumb || '');
+      if (!m) { res.writeHead(404); return res.end(); }
+      const img = Buffer.from(m[2], 'base64');
+      res.writeHead(200, { 'content-type': `image/${m[1]}`, 'content-length': img.length, 'cache-control': 'max-age=300' });
+      return res.end(img);
+    }
+    // Watch Together, from the TV: the room runs in Beamline on this PC.
+    if (what === 'together' && req.method === 'GET') return json(res, 200, together ? together() : { inRoom: false });
+
+    const wc = getActiveWc();
+    if (!wc && !['resume', 'together'].includes(what)) return json(res, 409, { error: 'Open Beamline on your computer.' });
 
     if (what === 'next') {
       // Long poll: wait up to 25 s for a command newer than ?after=.
@@ -140,6 +157,14 @@ function setup({ relay, store, saveStore, getActiveWc, getActiveVideo, sendVideo
       return json(res, 200, {});
     }
 
+    if (what === 'resume') {
+      try { await resume(String(body.id || ''), remoteTv); return json(res, 200, {}); } catch (e) { return json(res, 400, { error: e.message }); }
+    }
+
+    if (what === 'together') {
+      try { await togetherAct(body, remoteTv); return json(res, 200, {}); } catch (e) { return json(res, 400, { error: e.message }); }
+    }
+
     if (what === 'text') {
       version++;
       if (body.target === 'address') { wc.loadURL(toUrl(body.text)); return json(res, 200, {}); }
@@ -150,6 +175,8 @@ function setup({ relay, store, saveStore, getActiveWc, getActiveVideo, sendVideo
   });
 
   return {
+    // Send to every TV that checked in during the last two minutes.
+    pushAll: (command) => { for (const [addr, at] of seen) if (Date.now() - at < 120000) push(addr, command); },
     lastSeen: (addr) => seen.get(addr) || 0,
     markSeen: (addr) => seen.set(addr, Date.now()),
     push,

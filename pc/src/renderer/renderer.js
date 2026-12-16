@@ -632,6 +632,8 @@ window.addEventListener('message', async (e) => {
     else if (m.type === 'rect') value = shareTab ? await beamline.watchRect(shareTab) : null;
     else if (m.type === 'layout') { setWatchLayout(m.data); value = true; }
     else if (m.type === 'notify') { if (watchMode === 'hidden') toast(m.data); value = true; }
+    else if (m.type === 'room') { beamline.watchRoom(m.data); value = true; }
+    else if (m.type === 'tvmsg') { beamline.watchTvMsg(m.data); value = true; }
     else if (m.type === 'tvs') value = { tvs: tvs.map((t) => ({ id: t.ip, name: t.name || t.ip })), current: currentTv };
     else if (m.type === 'live-start') value = await beamline.watchLiveStart(m.data);
     else if (m.type === 'live-chunk') { beamline.watchLiveChunk(m.data); value = true; }
@@ -639,4 +641,37 @@ window.addEventListener('message', async (e) => {
     else if (m.type === 'live-stop') value = await beamline.watchLiveStop();
   } catch (_) { value = null; }
   watchFrame.contentWindow.postMessage({ reply: m.id, value }, '*');
+});
+
+// The TV can run Watch Together too: it asks this window, which passes it on
+// to the room (loading it in the background if it isn't open yet).
+function watchReady() {
+  if (watchFrame.src) return Promise.resolve();
+  watchFrame.src = beamline.watchPage;
+  return new Promise((resolve) => watchFrame.addEventListener('load', () => setTimeout(resolve, 300), { once: true }));
+}
+beamline.onWatchRemote(async (body) => {
+  await watchReady();
+  watchFrame.contentWindow.postMessage({ event: 'remote', data: body }, '*');
+});
+
+// Continue watching, picked on the TV: open it, and send it to that TV as
+// soon as the video is found.
+beamline.onTvResume(({ item, tvId }) => {
+  const tab = newTab(item.url, true);
+  tab.resume = { url: item.url, position: item.position };
+  tab.pendingResume = item.position;
+  tab.autoSend = { tvId, until: Date.now() + 60000 };
+});
+beamline.onVideoFound(async (v) => {
+  const tab = tabByWc(v.tabId);
+  if (!tab || !tab.autoSend || Date.now() > tab.autoSend.until) return;
+  const { tvId } = tab.autoSend;
+  tab.autoSend = null;
+  try {
+    const position = tab.resume && tab.resume.position > 5 ? tab.resume.position : 0;
+    const r = await beamline.sendToTv({ tabId: tab.wcId, ip: tvId, title: tab.title, position });
+    tab.resume = null;
+    showNowPlaying({ ip: tvId, title: tab.title, mode: r.mode, label: r.label });
+  } catch (err) { toast(err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 8000); }
 });

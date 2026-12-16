@@ -446,6 +446,14 @@ async function sendToTv({ tabId, ip: id, title, forceRelay = false, position = 0
   return { mode: entry.mode, how, sid: s.sid, label: cand.label || '' };
 }
 
+// Watch Together room state, mirrored to the TVs so they can show it.
+let togetherState = { inRoom: false };
+ipcMain.on('watch-room', (_e, st) => {
+  togetherState = st || { inRoom: false };
+  if (browse) browse.pushAll({ cmd: 'together', ...togetherState });
+});
+ipcMain.on('watch-tv-msg', (_e, m) => { if (browse && m) browse.pushAll({ cmd: 'together-msg', name: m.name || '', text: m.text || '', emoji: m.emoji || '' }); });
+
 // Watch Together: play a live stream made on this PC (a friend's shared video).
 async function playOnTv(id, { url, fmt, title }) {
   const tv = tvOf(id);
@@ -592,6 +600,19 @@ function setupBrowse() {
     getActiveWc: () => (activeTabId ? webContents.fromId(activeTabId) : null),
     getActiveVideo: () => (activeTabId ? finder.best(activeTabId) : null),
     onTvApp,
+    // Continue watching, picked on the TV: open it here and send it back.
+    resume: async (id, tvAddress) => {
+      const item = store.recent.find((r) => r.id === id);
+      if (!item) throw new Error("That video isn't in Continue watching anymore.");
+      const tv = Object.values(store.tvs).find((t) => t.type === 'roku' && t.address === tvAddress);
+      if (!tv) throw new Error('Choose this TV in Beamline on your computer once, then try again.');
+      send('tv-resume', { item: { url: item.url, position: item.position || 0, title: item.title }, tvId: tv.id });
+    },
+    together: () => togetherState,
+    togetherAct: async (body) => {
+      if (!win || win.isDestroyed()) throw new Error('Open Beamline on your computer.');
+      send('watch-remote', body);
+    },
     // Play pressed on the remote: send this tab's video to the TV it came from.
     sendVideo: async (tvAddress) => {
       const tv = Object.values(store.tvs).find((t) => t.type === 'roku' && t.address === tvAddress);

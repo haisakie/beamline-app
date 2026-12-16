@@ -65,5 +65,9 @@ contextBridge.exposeInMainWorld('beamline', {
   watchLiveChunk: (buf) => ipcRenderer.send('watch-live-chunk', buf),
   watchLiveState: () => ipcRenderer.invoke('watch-live-state'),
   watchLiveStop: () => ipcRenderer.invoke('watch-live-stop'),
+  watchRoom: (st) => ipcRenderer.send('watch-room', st),
+  watchTvMsg: (m) => ipcRenderer.send('watch-tv-msg', m),
+  onWatchRemote: on('watch-remote'),
+  onTvResume: on('tv-resume'),
   watchPage: pathToFileURL(path.join(__dirname, '..', 'renderer', 'watch', 'watch.html')).href,
 });

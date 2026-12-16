@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Small requests to Beamline on the computer (Continue watching, Watch
+     Together), off the drawing thread. -->
+<component name="ApiTask" extends="Task">
+    <interface>
+        <field id="base" type="string" />
+        <field id="request" type="assocarray" alwaysNotify="true" />
+        <field id="response" type="assocarray" />
+    </interface>
+    <script type="text/brightscript">
+    <![CDATA[
+    sub init()
+        m.top.functionName = "run"
+    end sub
+
+    sub run()
+        port = CreateObject("roMessagePort")
+        m.top.observeField("request", port)
+        while true
+            msg = wait(0, port)
+            if type(msg) = "roSGNodeEvent"
+                r = msg.getData()
+                if r <> invalid and m.top.base <> "" then m.top.response = doRequest(r)
+            end if
+        end while
+    end sub
+
+    function doRequest(r as Object) as Object
+        xfer = CreateObject("roUrlTransfer")
+        p = CreateObject("roMessagePort")
+        xfer.SetMessagePort(p)
+        xfer.SetUrl(m.top.base + r.path)
+        started = false
+        if r.method = "POST"
+            xfer.AddHeader("Content-Type", "application/json")
+            body = {}
+            if r.body <> invalid then body = r.body
+            started = xfer.AsyncPostFromString(FormatJson(body))
+        else
+            started = xfer.AsyncGetToString()
+        end if
+        out = { tag: r.tag, ok: false }
+        if not started then return out
+        ev = wait(8000, p)
+        if type(ev) = "roUrlEvent"
+            out.ok = (ev.GetResponseCode() = 200)
+            data = ParseJson(ev.GetString())
+            if data <> invalid then out.data = data
+        else
+            xfer.AsyncCancel()
+        end if
+        return out
+    end function
+    ]]>
+    </script>
+</component>

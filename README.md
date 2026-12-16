@@ -71,6 +71,14 @@ Some DLNA TVs can't play streaming playlists, so Beamline repackages those into 
 | --- | --- |
 | ![Start page](assets/screenshots/start.png) | ![Choosing a TV](assets/screenshots/tvs.png) |
 
+## On your TV
+
+The Roku app has its own home screen, driven by the remote:
+
+- **Continue watching**, with pictures. Pick a show and it opens on your computer and plays on the TV, without you touching the computer (it does need to be on).
+- **Browse the web** on the TV with the remote.
+- **Watch Together**: start or join a room, see the code big on screen, read chat while you watch, and send reactions with the remote's ✱ button.
+
 ## On your phone (Android)
 
 The Android app is the same idea in your pocket: browse, play a video, tap **Send to TV**.

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- A button in the Watch Together bar: a reaction, chat or captions. -->
+<component name="ReactItem" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="onContent" />
+        <field id="focusPercent" type="float" onChange="onFocus" />
+    </interface>
+    <script type="text/brightscript">
+    <![CDATA[
+    sub onContent()
+        m.top.findNode("pic").uri = m.top.itemContent.HDPosterUrl
+    end sub
+    sub onFocus()
+        m.top.findNode("ring").opacity = m.top.focusPercent
+        s = 1 + 0.08 * m.top.focusPercent
+        m.top.findNode("pic").scale = [s, s]
+    end sub
+    ]]>
+    </script>
+    <children>
+        <Poster uri="pkg:/images/bar_item.png" width="124" height="124" />
+        <Poster id="pic" translation="[20,20]" width="84" height="84" scaleRotateCenter="[42,42]" />
+        <Poster id="ring" uri="pkg:/images/bar_focus.png" width="124" height="124" opacity="0" />
+    </children>
+</component>

@@ -28,5 +28,5 @@
 - [ ] Network speed test between the computer and the TV
 - [ ] "Recently sent" row on the TV
 - [ ] "No PC needed": browse on the TV through a cloud browser (Oracle Cloud's free tier, a box at home, or a paid server)
-- [ ] Roku Channel Store listing, so developer mode isn't needed
+- [ ] Roku Channel Store listing, so developer mode isn't needed (everything is ready: see docs/ROKU-STORE.md)
 - [ ] Signed Windows and Mac apps

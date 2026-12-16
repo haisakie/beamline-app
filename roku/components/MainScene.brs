@@ -63,7 +63,7 @@ sub init()
     if ip <> "" then m.top.findNode("address").text = "This TV: " + ip
     updateHint()
 
-    m.top.setFocus(true)
+    setupHome()
     ' Certification: tell Roku the app is ready to use.
     m.top.signalBeacon("AppLaunchComplete")
 end sub
@@ -77,10 +77,12 @@ end sub
 ' The ready screen says whether this TV can hear Beamline on the computer.
 sub onLinkConnected()
     if m.link.connected
-        m.hint.text = "Connected to your computer. Play a video in Beamline and press Send to TV."
+        m.hint.text = "Play a video in Beamline and press Send to TV, or pick something below."
+        loadRecent()
     else
         m.hint.text = "Open Beamline on your phone or computer on the same Wi-Fi as this TV, play a video and press Send to TV."
     end if
+    showConnection(m.link.connected)
 end sub
 
 sub onLinkFound()
@@ -93,6 +95,11 @@ sub onCommand()
     cmd = c.cmd
     if c.pc <> invalid and c.pc <> "" then rememberPc(c.pc)
     if c.mode <> invalid and c.mode = "browse" then cmd = "browse"
+
+    if cmd = "together" or cmd = "together-msg"
+        onTogetherCommand(c)
+        return
+    end if
 
     if cmd = "browse"
         if c.pc <> invalid and c.pc <> ""
@@ -150,9 +157,11 @@ sub loadVideo(c as Object)
     m.status.text = "Starting " + content.title + "..."
     m.browse.visible = false
     m.browser.active = false
+    hideBar()
     m.video.content = content
     m.video.visible = true
     m.waiting.visible = false
+    m.together.visible = false
     m.video.setFocus(true)
     m.video.control = "play"
     report("loading", "")
@@ -181,9 +190,13 @@ sub stopVideo(message as String)
         m.top.setFocus(true)
         return
     end if
+    if m.together.visible
+        m.tgMenu.setFocus(true)
+        return
+    end if
     m.waiting.visible = true
     m.status.text = message
-    m.top.setFocus(true)
+    m.home.setFocus(true)
 end sub
 
 ' ---------- Browse from the TV ----------
@@ -194,6 +207,10 @@ sub rememberPc(pc as String)
     m.registry.Write("pc", pc)
     m.registry.Flush()
     updateHint()
+    if m.api <> invalid
+        m.api.base = pc
+        loadRecent()
+    end if
 end sub
 
 sub updateHint()
@@ -204,6 +221,7 @@ sub startBrowse(pc as String)
     rememberPc(pc)
     m.browsing = true
     m.waiting.visible = false
+    m.together.visible = false
     m.video.visible = false
     m.browse.visible = true
     m.browser.base = pc
@@ -217,7 +235,7 @@ sub stopBrowse()
     m.browse.visible = false
     m.waiting.visible = true
     m.status.text = "Ready for your phone or computer"
-    m.top.setFocus(true)
+    m.home.setFocus(true)
 end sub
 
 sub onFrame()
@@ -334,6 +352,17 @@ end sub
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if not press then return false
+    if m.bar.visible
+        if key = "back" or key = "options"
+            hideBar()
+            return true
+        end if
+        return false
+    end if
+    if m.together.visible and not m.video.visible and key = "back"
+        closeTogether()
+        return true
+    end if
     if m.browsing and m.browse.visible
         if key = "options"
             m.browser.key = "search"
@@ -348,6 +377,11 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     end if
     if key = "back" and m.video.visible
         stopVideo("Ready for your phone or computer")
+        return true
+    end if
+    if key = "options" and m.video.visible and m.room.inRoom
+        ' * button in a Watch Together room: reactions, chat, captions
+        showBar()
         return true
     end if
     if key = "options" and m.video.visible

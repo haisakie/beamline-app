@@ -1,10 +1,8 @@
 ## What changed
 
-- **New: Beamline for Android.** The same browser on your phone: uBlock Origin built in, WARP for Beamline only, and Send to TV for your Roku, Chromecast and DLNA smart TVs.
-- **New: Watch Together** (PC and phone). Start a room, share the code, and watch at the same moment as someone anywhere. Play, pause and skipping are shared, and players pull each other back into sync. Chat and reactions are built in.
-  - **Share my video** (PC): when they can't open the video themselves, send them what you're playing, live.
-  - **Play on my TV** (PC): watch a friend's shared stream on your own Roku, Chromecast or smart TV.
-- The Roku channel now says it's ready for your phone or computer.
+- **New Roku home screen.** Continue watching with pictures (pick a show on the TV and it plays, no need to touch your computer), Browse the web, and Watch Together, all with the remote.
+- **Watch Together on the TV.** Start or join a room from the Roku, see the code big on screen, read chat while you watch, and press ✱ for reactions 😂 ❤️ 🔥, chat or captions.
+- Also in 0.9: Beamline for Android, and Watch Together on PC and phone (sync, sharing your video, playing a friend's stream on your TV).
 
 ## Download
 
